@@ -36,3 +36,47 @@
     transform: rotate(360deg);
   }
 }
+
+.play-button {
+  background-color: #61dafb;
+  border: none;
+  color: #282c34;
+  padding: 15px 32px;
+  text-align: center;
+  text-decoration: none;
+  display: inline-block;
+  font-size: 16px;
+  margin: 10px 2px;
+  cursor: pointer;
+  border-radius: 8px;
+  font-weight: bold;
+}
+
+.play-button:hover {
+  background-color: #21a1f1;
+}
+
+.force-button {
+  background-color: #ff4081; /* Rose pour l'énergie/force */
+  color: white;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  font-size: 1rem;
+  cursor: pointer;
+  margin-top: 20px;
+  transition:
+    transform 0.1s,
+    box-shadow 0.2s;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.force-button:hover {
+  background-color: #f50057;
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.2);
+}
+
+.force-button:active {
+  transform: scale(0.95);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
