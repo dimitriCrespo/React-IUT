@@ -191,3 +191,106 @@
 .btn-edit-desc:hover {
   background-color: rgba(255, 255, 255, 0.2);
 }
+
+/* Toggle Views Styles */
+.view-toggle-container {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 20px;
+  gap: 20px;
+}
+
+.view-toggle-btn {
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: transparent;
+  color: white;
+  border: 1px solid white;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.view-toggle-btn.active {
+  background-color: white;
+  color: #282c34;
+  font-weight: bold;
+}
+
+/* Folder List Styles */
+.folders-list-container {
+  width: 100%;
+}
+
+.folder-create-container {
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+.folder-input {
+  padding: 10px;
+  border-radius: 4px;
+  border: none;
+  font-size: 16px;
+  margin-right: 10px;
+  width: 300px;
+}
+
+.folders-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 20px;
+}
+
+.folder-card {
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  border-radius: 8px;
+  text-align: center;
+  position: relative;
+  transition: transform 0.2s;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 120px;
+}
+
+.folder-card:hover {
+  transform: translateY(-5px);
+  background-color: rgba(255, 255, 255, 0.15);
+}
+
+.folder-icon {
+  font-size: 40px;
+  margin-bottom: 10px;
+}
+
+.folder-name {
+  font-size: 18px;
+  margin: 0;
+  word-break: break-word;
+}
+
+.folder-actions {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 15px;
+}
+
+.btn-folder-action {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-size: 14px;
+  padding: 5px;
+  border-radius: 4px;
+}
+
+.btn-folder-action:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.btn-folder-delete {
+  color: #F44336;
+}

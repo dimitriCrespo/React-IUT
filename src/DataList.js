@@ -34,10 +34,47 @@ const getStatusColor = (status) => {
 
 function DataList({ onBack }) {
     const [tasks, setTasks] = useState((datas.tasks || []).map(task => {
+        // Normalisation des anciens états pour correspondre aux nouveaux
         if (task.etat === 'Reussi') return { ...task, etat: ETATS.REUSSI };
         if (task.etat === 'Abandoné') return { ...task, etat: ETATS.ABANDONNE };
         return task;
     }));
+
+    const [viewMode, setViewMode] = useState('taches'); // 'taches' or 'dossiers'
+    const [folders, setFolders] = useState(datas.folders || []);
+    const [newFolderName, setNewFolderName] = useState("");
+    const [editingFolderId, setEditingFolderId] = useState(null);
+    const [editFolderName, setEditFolderName] = useState("");
+
+    // Folder CRUD
+    const addFolder = () => {
+        if (newFolderName.trim()) {
+            const newFolder = {
+                id: Date.now(),
+                name: newFolderName.trim(),
+                createdAt: new Date().toISOString()
+            };
+            setFolders([...folders, newFolder]);
+            setNewFolderName("");
+        }
+    };
+
+    const deleteFolder = (id) => {
+        if (window.confirm("Voulez-vous vraiment supprimer ce dossier ?")) {
+            setFolders(folders.filter(f => f.id !== id));
+        }
+    };
+
+    const startEditingFolder = (folder) => {
+        setEditingFolderId(folder.id);
+        setEditFolderName(folder.name);
+    };
+
+    const saveEditingFolder = () => {
+        setFolders(folders.map(f => f.id === editingFolderId ? { ...f, name: editFolderName } : f));
+        setEditingFolderId(null);
+        setEditFolderName("");
+    };
 
     const [editingId, setEditingId] = useState(null);
     const [editDescription, setEditDescription] = useState("");
@@ -64,6 +101,17 @@ function DataList({ onBack }) {
         ));
     };
 
+    // Task Filtering Logic
+    const displayedTasks = tasks
+        .filter(task => {
+            // Default active filter: Exclude finished tasks
+            return !ETAT_TERMINE.includes(task.etat);
+        })
+        .sort((a, b) => {
+            // Sort by date_echeance descending (latest first)
+            return new Date(b.date_echeance) - new Date(a.date_echeance);
+        });
+
     return (
         <div className="App-header data-list-container">
             <button onClick={onBack} className="back-button">
@@ -72,12 +120,28 @@ function DataList({ onBack }) {
 
             <h1 className="title">Liste des Données</h1>
 
-            <div className="tasks">
-                <ul className="tasks-grid">
-                    {tasks.map(task => (
-                        <li key={task.id} className="task-card" style={{
-                            borderLeft: `5px solid ${getStatusColor(task.etat)}`
-                        }}>
+            <div className="view-toggle-container">
+                <button 
+                    className={`view-toggle-btn ${viewMode === 'taches' ? 'active' : ''}`}
+                    onClick={() => setViewMode('taches')}
+                >
+                    Voir les Tâches
+                </button>
+                <button 
+                    className={`view-toggle-btn ${viewMode === 'dossiers' ? 'active' : ''}`}
+                    onClick={() => setViewMode('dossiers')}
+                >
+                    Voir les Dossiers
+                </button>
+            </div>
+
+            {viewMode === 'taches' ? (
+                <div className="tasks">
+                    <ul className="tasks-grid">
+                        {displayedTasks.map(task => (
+                            <li key={task.id} className="task-card" style={{
+                                borderLeft: `5px solid ${getStatusColor(task.etat)}`
+                            }}>
                             <div className="task-state-wrapper">
                                 <select
                                     value={task.etat}
@@ -131,8 +195,56 @@ function DataList({ onBack }) {
                              )}
                         </li>
                     ))}
-                </ul>
-            </div>
+                    </ul>
+                </div>
+            ) : (
+                <div className="folders-list-container">
+                    <div className="folder-create-container">
+                        <input 
+                            type="text" 
+                            value={newFolderName}
+                            onChange={(e) => setNewFolderName(e.target.value)}
+                            placeholder="Nom du nouveau dossier"
+                            className="folder-input"
+                        />
+                        <button onClick={addFolder} className="play-button" style={{ padding: '10px 20px', margin: 0 }}>
+                            Créer Dossier
+                        </button>
+                    </div>
+                    <div className="folders-grid">
+                        {folders.length === 0 ? (
+                            <p style={{ gridColumn: '1/-1', textAlign: 'center' }}>Aucun dossier. Créez-en un !</p>
+                        ) : (
+                            folders.map(folder => (
+                                <div key={folder.id} className="folder-card">
+                                    <div className="folder-icon">📁</div>
+                                    {editingFolderId === folder.id ? (
+                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+                                            <input 
+                                                value={editFolderName}
+                                                onChange={(e) => setEditFolderName(e.target.value)}
+                                                className="folder-input"
+                                                style={{ width: '100%', boxSizing: 'border-box' }}
+                                                autoFocus
+                                            />
+                                            <div style={{ display: 'flex', gap: '5px' }}>
+                                                <button onClick={saveEditingFolder} className="btn-folder-action" style={{ backgroundColor: '#4CAF50', flex: 1 }}>OK</button>
+                                                <button onClick={() => setEditingFolderId(null)} className="btn-folder-action" style={{ backgroundColor: '#F44336', flex: 1 }}>X</button>
+                                            </div>
+                                        </div>
+                                    ) : (
+                                        <h3 className="folder-name">{folder.name}</h3>
+                                    )}
+                                    <div className="folder-actions">
+                                        <button onClick={() => startEditingFolder(folder)} className="btn-folder-action">✏️ Modifier</button>
+                                        <button onClick={() => deleteFolder(folder.id)} className="btn-folder-action btn-folder-delete">🗑️ Supprimer</button>
+                                    </div>
+                                </div>
+                            ))
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }
