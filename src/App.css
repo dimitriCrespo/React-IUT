@@ -56,27 +56,138 @@
   background-color: #21a1f1;
 }
 
-.force-button {
-  background-color: #ff4081; /* Rose pour l'énergie/force */
-  color: white;
-  border: none;
-  padding: 10px 20px;
-  border-radius: 5px;
-  font-size: 1rem;
+.tasks{
+  width: 100%;
+  max-width: none;
+}
+
+.title{
+  align-self: center;
+  margin-bottom: 40px;
+}
+
+.state-button{
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
   cursor: pointer;
-  margin-top: 20px;
-  transition:
-    transform 0.1s,
-    box-shadow 0.2s;
-  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+  color: transparent;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.3);
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
 }
 
-.force-button:hover {
-  background-color: #f50057;
-  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.2);
+.data-list-container {
+  align-items: flex-start;
+  padding: 40px;
+  overflow-y: auto;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
 }
 
-.force-button:active {
-  transform: scale(0.95);
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+.back-button {
+  margin-bottom: 20px;
+  font-size: 16px;
+  padding: 10px 20px;
+  cursor: pointer;
+  background-color: transparent;
+  color: white;
+  border: 1px solid white;
+  border-radius: 4px;
+  transition: background-color 0.2s;
+}
+
+.back-button:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
+.tasks-grid {
+  list-style-type: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 20px;
+  width: 100%;
+}
+
+.task-card {
+  position: relative;
+  background-color: rgba(255, 255, 255, 0.1);
+  padding: 15px;
+  border-radius: 8px;
+}
+
+.task-state-wrapper {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.task-title {
+  margin-top: 0;
+  padding-right: 120px;
+}
+
+.task-description-editing {
+  margin-bottom: 10px;
+}
+
+.task-textarea {
+  width: 95%;
+  min-height: 60px;
+  margin-top: 5px;
+  padding: 8px;
+  border-radius: 4px;
+  border: none;
+  font-family: inherit;
+}
+
+.task-actions {
+  margin-top: 15px;
+  display: flex;
+  gap: 10px;
+}
+
+.btn-action {
+  flex: 1;
+  padding: 8px;
+  cursor: pointer;
+  border: none;
+  border-radius: 4px;
+  font-weight: bold;
+  color: white;
+  transition: opacity 0.2s;
+}
+
+.btn-action:hover {
+  opacity: 0.9;
+}
+
+.btn-validate {
+  background-color: #4CAF50;
+}
+
+.btn-cancel {
+  background-color: #F44336;
+}
+
+.btn-edit-desc {
+  margin-top: 15px;
+  width: 100%;
+  padding: 8px;
+  cursor: pointer;
+  background-color: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 4px;
+  color: #fff;
+  transition: background-color 0.2s;
+}
+
+.btn-edit-desc:hover {
+  background-color: rgba(255, 255, 255, 0.2);
 }

@@ -1,8 +1,7 @@
 import logo from './InfoMan-removebg-preview.png';
 import './App.css';
 import {useState, useEffect} from 'react';
-import InfoManGame from './InfoManGame';
-import InfoManStory from './InfoManStory';
+import DataList from './DataList';
 
 const INFOMAN_QUOTES = [
     "Le savoir est une boucle infinie.",
@@ -18,15 +17,11 @@ const INFOMAN_QUOTES = [
 ];
 
 const products = [
-  { title: 'KIKO', isFruit: false, id: 1 },
-  { title: 'Mimojeej', isFruit: false, id: 2 },
-  { title: 'GRM II', isFruit: false, id: 3 },
+  { title: 'Mimojeej', isFruit: true, id: 1 },
 ];
 function App() {
 
-  const [count, setCount] = useState(0);
-  const [playingGame, setPlayingGame] = useState(false);
-  const [viewingStory, setViewingStory] = useState(false);
+  const [viewingDataList, setViewingDataList] = useState(false);
   const [quoteIndex, setQuoteIndex] = useState(0);
 
   useEffect(() => {
@@ -37,16 +32,8 @@ function App() {
       return () => clearInterval(interval);
   }, []);
 
-  function handleClick() {
-    setCount(count + 1);
-  }
-
-  if (playingGame) {
-    return <InfoManGame onBack={() => { setPlayingGame(false); setCount(0); }} extraLives={Math.floor(count / 10)} />;
-  }
-
-  if (viewingStory) {
-    return <InfoManStory onBack={() => setViewingStory(false)} />;
+  if (viewingDataList) {
+    return <DataList onBack={() => setViewingDataList(false)} />;
   }
 
   const listItems = products.map(product =>
@@ -62,21 +49,14 @@ function App() {
   return (
     <div className="App">
       <header className="App-header">
-        <h1>INFOMAN</h1>
+        <h1 className="title" >BIENVENUE</h1>
         <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Gouzi Gouzi infoman le goat
-        </p>
         <p style={{ fontStyle: 'italic', fontSize: '0.8em', color: '#ffeb3b', minHeight: '1.2em' }}>
             "{INFOMAN_QUOTES[quoteIndex]}"
         </p>
-        <button className="play-button" onClick={() => setPlayingGame(true)}>
-          Jouer au jeu InfoMan
+        <button className="play-button" onClick={() => setViewingDataList(true)}>
+          Voir les données
         </button>
-        <button className="play-button" style={{ marginLeft: '10px', backgroundColor: '#9c27b0' }} onClick={() => setViewingStory(true)}>
-          L'Histoire d'InfoMan
-        </button>
-        <MyButton count={count} onClick={handleClick} />
         <a
           className="App-link"
           href="https://reactjs.org"
@@ -85,17 +65,9 @@ function App() {
         >
           Learn React
         </a>
+        <ul>{listItems}</ul>
       </header>
-      <ul>{listItems}</ul>
     </div>
-  );
-}
-function MyButton({count, onClick}) {
-  const bonusLives = Math.floor(count / 10);
-  return (
-      <button className="force-button" onClick={onClick}>
-        Donne de la force a InfoMan ({count} clics = +{bonusLives} vies)
-      </button>
   );
 }
 
