@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+﻿// Full rewrite of DataList.js
+import React, { useState, useEffect, useMemo } from 'react';
 import datas from './cfg/datas.json';
 import './App.css';
 
@@ -8,243 +9,426 @@ export const ETATS = {
     REUSSI: 'Réussi',
     EN_ATTENTE: 'En attente',
     ABANDONNE: 'Abandonné',
-}
+};
 
 export const ETAT_TERMINE = [
     ETATS.REUSSI,
     ETATS.ABANDONNE,
-]
+];
 
 const getStatusColor = (status) => {
     switch (status) {
-        case ETATS.REUSSI:
-            return '#4CAF50';
-        case ETATS.ABANDONNE:
-            return '#F44336';
-        case ETATS.EN_ATTENTE:
-            return '#FF9800';
-        case ETATS.NOUVEAU:
-            return '#2196F3';
-        case ETATS.EN_COURS:
-            return '#280137';
-        default:
-            return '#9E9E9E';
+        case ETATS.REUSSI: return '#4CAF50';
+        case ETATS.ABANDONNE: return '#F44336';
+        case ETATS.EN_ATTENTE: return '#FF9800';
+        case ETATS.NOUVEAU: return '#2196F3';
+        case ETATS.EN_COURS: return '#9C27B0';
+        default: return '#9E9E9E';
     }
 };
 
-function DataList({ onBack }) {
-    const [tasks, setTasks] = useState((datas.tasks || []).map(task => {
-        // Normalisation des anciens états pour correspondre aux nouveaux
-        if (task.etat === 'Reussi') return { ...task, etat: ETATS.REUSSI };
-        if (task.etat === 'Abandoné') return { ...task, etat: ETATS.ABANDONNE };
-        return task;
-    }));
+function generateInitialData() {
+    // support either french or english keys based on datas.json structure
+    const rawTasks = (datas.taches || datas.tasks || []).map(task => {
+        let etat = task.etat;
+        // normalize states
+        if (['Reussi', 'Réussi', 'Russi'].includes(etat)) etat = ETATS.REUSSI;
+        if (['Abandon', 'Abandonné', 'Abandonn'].includes(etat)) etat = ETATS.ABANDONNE;
+        if (['En cour', 'En cours'].includes(etat)) etat = ETATS.EN_COURS;
+        
+        return {
+            ...task,
+            etat: Object.values(ETATS).includes(etat) ? etat : ETATS.NOUVEAU,
+            date_creation: task.date_creation || new Date().toISOString().split('T')[0],
+            date_echeance: task.date_echeance || new Date().toISOString().split('T')[0],
+        };
+    });
 
-    const [viewMode, setViewMode] = useState('taches'); // 'taches' or 'dossiers'
-    const [folders, setFolders] = useState(datas.folders || []);
+    const rawCategories = datas.dossiers || datas.categories || [];
+    const relations = datas.relations || [];
+
+    const tasksWithFolders = rawTasks.map(task => {
+        const taskFolderIds = relations.filter(r => r.tache === task.id).map(r => r.dossier || r.categorie);
+        const taskFolders = rawCategories.filter(c => taskFolderIds.includes(c.id));
+        return { ...task, folders: taskFolders };
+    });
+
+    return { tasks: tasksWithFolders, folders: rawCategories };
+}
+
+function DataList({ onBack }) {
+    const [dataState, setDataState] = useState(generateInitialData());
+    const tasks = dataState.tasks;
+    const folders = dataState.folders;
+
+    const resetData = () => {
+        if (window.confirm("Êtes-vous sûr(e) de vouloir repartir de zéro (données par défaut) ?")) {
+            setDataState(generateInitialData());
+            setFilters({ folders: [], states: [], excludeTermine: true });
+        }
+    };
+
+    const setTasks = (newTasks) => setDataState({ ...dataState, tasks: newTasks });
+    const setFolders = (newFolders) => setDataState({ ...dataState, folders: newFolders });
+
+    const [viewMode, setViewMode] = useState('taches');
+
+    // Filters and Sorts
+    const [sortBy, setSortBy] = useState('date_echeance_desc');
+    const [filters, setFilters] = useState({
+        folders: [],
+        states: [],
+        excludeTermine: true
+    });
+
+    const toggleFolderFilter = (folderId) => {
+        setFilters(prev => ({
+            ...prev,
+            folders: prev.folders.includes(folderId) 
+                ? prev.folders.filter(id => id !== folderId)
+                : [...prev.folders, folderId]
+        }));
+    };
+
+    const toggleStateFilter = (state) => {
+        setFilters(prev => ({
+            ...prev,
+            states: prev.states.includes(state)
+                ? prev.states.filter(s => s !== state)
+                : [...prev.states, state]
+        }));
+    };
+
+    const toggleExcludeTermine = () => {
+        setFilters(prev => ({ ...prev, excludeTermine: !prev.excludeTermine }));
+    };
+
+    // Task editing & expanding
+    const [expandedTasks, setExpandedTasks] = useState([]);
+    const toggleTaskExpand = (id) => {
+        setExpandedTasks(prev => prev.includes(id) ? prev.filter(tid => tid !== id) : [...prev, id]);
+    };
+
+    const [editingTaskId, setEditingTaskId] = useState(null);
+    const [taskFormData, setTaskFormData] = useState({});
+
+    const [isCreatingTask, setIsCreatingTask] = useState(false);
+
+    // Apply filtering & sorting
+    const processedTasks = useMemo(() => {
+        return tasks.filter(task => {
+            if (filters.excludeTermine && ETAT_TERMINE.includes(task.etat)) return false;
+            
+            if (filters.folders.length > 0) {
+                const taskFolderIds = task.folders.map(f => f.id);
+                if (!filters.folders.some(fid => taskFolderIds.includes(fid))) return false;
+            }
+            if (filters.states.length > 0) {
+                if (!filters.states.includes(task.etat)) return false;
+            }
+            return true;
+        }).sort((a, b) => {
+            if (sortBy === 'date_echeance_desc') return new Date(b.date_echeance || 0) - new Date(a.date_echeance || 0);
+            if (sortBy === 'date_echeance_asc') return new Date(a.date_echeance || 0) - new Date(b.date_echeance || 0);
+            if (sortBy === 'date_creation_desc') return new Date(b.date_creation || 0) - new Date(a.date_creation || 0);
+            if (sortBy === 'date_creation_asc') return new Date(a.date_creation || 0) - new Date(b.date_creation || 0);
+            if (sortBy === 'name_asc') return (a.title || '').localeCompare(b.title || '');
+            if (sortBy === 'name_desc') return (b.title || '').localeCompare(a.title || '');
+            return 0;
+        });
+    }, [tasks, filters, sortBy]);
+
+    const totalTasks = tasks.length;
+    const countNotFinished = tasks.filter(t => !ETAT_TERMINE.includes(t.etat)).length;
+
+    const startEditingTask = (task) => {
+        setEditingTaskId(task.id);
+        setTaskFormData({ ...task });
+    };
+
+    const stopEditingTask = () => {
+        setEditingTaskId(null);
+        setTaskFormData({});
+    };
+
+    const saveEditedTask = () => {
+        setTasks(tasks.map(t => t.id === editingTaskId ? taskFormData : t));
+        stopEditingTask();
+    };
+
+    const createNewTask = () => {
+        const newTask = {
+            id: Date.now(),
+            title: taskFormData.title || 'Nouvelle Tâche',
+            description: taskFormData.description || '',
+            date_creation: new Date().toISOString().split('T')[0],
+            date_echeance: taskFormData.date_echeance || new Date().toISOString().split('T')[0],
+            etat: ETATS.NOUVEAU,
+            folders: taskFormData.folders || []
+        };
+        setTasks([...tasks, newTask]);
+        setIsCreatingTask(false);
+        setTaskFormData({});
+    };
+
+    const updateTaskState = (id, newEtat) => {
+        setTasks(tasks.map(t => t.id === id ? { ...t, etat: newEtat } : t));
+    };
+
+    // Folders CRUD
     const [newFolderName, setNewFolderName] = useState("");
     const [editingFolderId, setEditingFolderId] = useState(null);
     const [editFolderName, setEditFolderName] = useState("");
 
-    // Folder CRUD
     const addFolder = () => {
         if (newFolderName.trim()) {
-            const newFolder = {
-                id: Date.now(),
-                name: newFolderName.trim(),
-                createdAt: new Date().toISOString()
-            };
-            setFolders([...folders, newFolder]);
+            setFolders([...folders, { id: Date.now(), title: newFolderName.trim(), color: 'gray' }]);
             setNewFolderName("");
         }
     };
-
     const deleteFolder = (id) => {
-        if (window.confirm("Voulez-vous vraiment supprimer ce dossier ?")) {
+        if (window.confirm("Supprimer ce dossier ?")) {
             setFolders(folders.filter(f => f.id !== id));
+            setTasks(tasks.map(t => ({...t, folders: t.folders.filter(f => f.id !== id)})));
         }
     };
 
-    const startEditingFolder = (folder) => {
-        setEditingFolderId(folder.id);
-        setEditFolderName(folder.name);
-    };
-
-    const saveEditingFolder = () => {
-        setFolders(folders.map(f => f.id === editingFolderId ? { ...f, name: editFolderName } : f));
-        setEditingFolderId(null);
-        setEditFolderName("");
-    };
-
-    const [editingId, setEditingId] = useState(null);
-    const [editDescription, setEditDescription] = useState("");
-
-    const startEditing = (task) => {
-        setEditingId(task.id);
-        setEditDescription(task.description || "");
-    };
-
-    const saveEditing = () => {
-        setTasks(tasks.map(t => t.id === editingId ? { ...t, description: editDescription } : t));
-        setEditingId(null);
-        setEditDescription("");
-    };
-
-    const cancelEditing = () => {
-        setEditingId(null);
-        setEditDescription("");
-    };
-
-    const handleChangeState = (id, newState) => {
-        setTasks(tasks.map(task =>
-            task.id === id ? { ...task, etat: newState } : task
-        ));
-    };
-
-    // Task Filtering Logic
-    const displayedTasks = tasks
-        .filter(task => {
-            // Default active filter: Exclude finished tasks
-            return !ETAT_TERMINE.includes(task.etat);
-        })
-        .sort((a, b) => {
-            // Sort by date_echeance descending (latest first)
-            return new Date(b.date_echeance) - new Date(a.date_echeance);
-        });
-
     return (
-        <div className="App-header data-list-container">
-            <button onClick={onBack} className="back-button">
-                &larr; Retour
-            </button>
+        <div className="data-list-container">
+            <header className="dl-header">
+                <div style={{display: 'flex', alignItems: 'center'}}>
+                    <button onClick={onBack} className="back-button dl-mr10">← Retour</button>
+                    <h2 style={{margin: 0}}>Mes Tâches</h2>
+                </div>
+                
+                <div className="header-stats">
+                    <span>Total: <strong>{totalTasks}</strong></span>
+                    <span>En cours: <strong>{countNotFinished}</strong></span>
+                </div>
+            </header>
 
-            <h1 className="title">Liste des Données</h1>
-
-            <div className="view-toggle-container">
-                <button 
-                    className={`view-toggle-btn ${viewMode === 'taches' ? 'active' : ''}`}
-                    onClick={() => setViewMode('taches')}
-                >
-                    Voir les Tâches
-                </button>
-                <button 
-                    className={`view-toggle-btn ${viewMode === 'dossiers' ? 'active' : ''}`}
-                    onClick={() => setViewMode('dossiers')}
-                >
-                    Voir les Dossiers
-                </button>
+            <div className="dl-actions-bar">
+                <button onClick={resetData} className="dl-btn dl-btn-warning">Réinitialiser les données</button>
+                <div className="view-toggle">
+                    <button className={viewMode === 'taches' ? 'active' : ''} onClick={() => setViewMode('taches')}>Tâches</button>
+                    <button className={viewMode === 'dossiers' ? 'active' : ''} onClick={() => setViewMode('dossiers')}>Dossiers</button>
+                </div>
             </div>
 
-            {viewMode === 'taches' ? (
-                <div className="tasks">
-                    <ul className="tasks-grid">
-                        {displayedTasks.map(task => (
-                            <li key={task.id} className="task-card" style={{
-                                borderLeft: `5px solid ${getStatusColor(task.etat)}`
-                            }}>
-                            <div className="task-state-wrapper">
-                                <select
-                                    value={task.etat}
-                                    onChange={(e) => handleChangeState(task.id, e.target.value)}
-                                    title={task.etat}
-                                    className="state-button"
-                                    style={{
-                                        backgroundColor: getStatusColor(task.etat)
-                                    }}
+            {viewMode === 'taches' && (
+                <div className="taches-view">
+                    <div className="filters-section">
+                        <h4>Tri et Filtres</h4>
+                        
+                        <div className="filter-group">
+                            <label>Trier par : </label>
+                            <select value={sortBy} onChange={e => setSortBy(e.target.value)} className="dl-select">
+                                <option value="date_echeance_desc">Date échéance (Récent en premier)</option>
+                                <option value="date_echeance_asc">Date échéance (Ancien en premier)</option>
+                                <option value="date_creation_desc">Date création (Récent en premier)</option>
+                                <option value="date_creation_asc">Date création (Ancien en premier)</option>
+                                <option value="name_asc">Nom (A-Z)</option>
+                                <option value="name_desc">Nom (Z-A)</option>
+                            </select>
+                        </div>
+
+                        <div className="filter-group">
+                            <label>Filtres rapides :</label>
+                            <button 
+                                className={`dl-btn-filter ${filters.excludeTermine ? 'active' : ''}`}
+                                onClick={toggleExcludeTermine}
+                            >
+                                Masquer Terminés
+                            </button>
+                        </div>
+
+                        <div className="filter-group">
+                            <label>Etats :</label>
+                            {Object.values(ETATS).map(st => (
+                                <button
+                                    key={st}
+                                    className={`dl-btn-filter dl-sm ${filters.states.includes(st) ? 'active' : ''}`}
+                                    onClick={() => toggleStateFilter(st)}
+                                    style={{ borderColor: getStatusColor(st) }}
                                 >
-                                    {Object.values(ETATS).map(etat => (
-                                        <option key={etat} value={etat} style={{ backgroundColor: '#fff', color: '#333' }}>{etat}</option>
-                                    ))}
-                                </select>
-                            </div>
-                            <h3 className="task-title">{task.title}</h3>
-                            {editingId === task.id ? (
-                                <div className="task-description-editing">
-                                    <strong>Description:</strong>
-                                    <textarea 
-                                        value={editDescription}
-                                        onChange={(e) => setEditDescription(e.target.value)}
-                                        className="task-textarea"
-                                    />
-                                </div>
-                            ) : (
-                                <p><strong>Description:</strong> {task.description || "Aucune description"}</p>
-                            )}
-                            <p><strong>Date Création:</strong> {task.date_creation}</p>
-                            <p><strong>Date Échéance:</strong> {task.date_echeance}</p>
-                            <p><strong>État:</strong> {task.etat}</p>
-                            {task.equipiers && (
-                                <p><strong>Équipiers:</strong> {task.equipiers.map(e => e.name).join(', ')}</p>
-                            )}
-                             {editingId === task.id ? (
-                                 <div className="task-actions">
-                                    <button onClick={saveEditing} className="btn-action btn-validate">
-                                        Valider
-                                    </button>
-                                     <button onClick={cancelEditing} className="btn-action btn-cancel">
-                                        Annuler
-                                    </button>
-                                 </div>
-                             ) : (
-                                <button 
-                                    onClick={() => startEditing(task)}
-                                    className="btn-edit-desc"
-                                >
-                                    Modifier la description
+                                    {st}
                                 </button>
-                             )}
-                        </li>
-                    ))}
-                    </ul>
-                </div>
-            ) : (
-                <div className="folders-list-container">
-                    <div className="folder-create-container">
-                        <input 
-                            type="text" 
-                            value={newFolderName}
-                            onChange={(e) => setNewFolderName(e.target.value)}
-                            placeholder="Nom du nouveau dossier"
-                            className="folder-input"
-                        />
-                        <button onClick={addFolder} className="play-button" style={{ padding: '10px 20px', margin: 0 }}>
-                            Créer Dossier
-                        </button>
+                            ))}
+                        </div>
+
+                        <div className="filter-group">
+                            <label>Dossiers :</label>
+                            {folders.map(f => (
+                                <button
+                                    key={f.id}
+                                    className={`dl-btn-filter dl-sm ${filters.folders.includes(f.id) ? 'active' : ''}`}
+                                    onClick={() => toggleFolderFilter(f.id)}
+                                >
+                                    {f.title}
+                                </button>
+                            ))}
+                        </div>
                     </div>
-                    <div className="folders-grid">
-                        {folders.length === 0 ? (
-                            <p style={{ gridColumn: '1/-1', textAlign: 'center' }}>Aucun dossier. Créez-en un !</p>
-                        ) : (
-                            folders.map(folder => (
-                                <div key={folder.id} className="folder-card">
-                                    <div className="folder-icon">📁</div>
-                                    {editingFolderId === folder.id ? (
-                                        <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
+
+                    <div className="tasks-grid">
+                        {processedTasks.map(task => {
+                            const isExpanded = expandedTasks.includes(task.id);
+                            const isEditing = editingTaskId === task.id;
+                            const displayedFolders = isExpanded ? task.folders : task.folders.slice(0, 2);
+
+                            return (
+                                <div key={task.id} className="task-card" style={{ borderLeft: `5px solid ${getStatusColor(task.etat)}` }}>
+                                    
+                                    {!isEditing ? (
+                                        <>
+                                            <div className="task-header">
+                                                <h3 className="task-title" style={{margin: 0}}>{task.title}</h3>
+                                                <div className="task-state">
+                                                    <select value={task.etat} onChange={(e) => updateTaskState(task.id, e.target.value)}
+                                                        style={{ backgroundColor: getStatusColor(task.etat), color: 'white' }}>
+                                                        {Object.values(ETATS).map(st => <option key={st} value={st}>{st}</option>)}
+                                                    </select>
+                                                </div>
+                                            </div>
+
+                                            <div style={{fontSize: '0.9em', color: '#ccc', margin: '10px 0'}}>
+                                                <span>Echéance : {task.date_echeance}</span>
+                                            </div>
+
+                                            <div className="task-folders">
+                                                {displayedFolders.map(f => (
+                                                    <span key={f.id} className="folder-badge selectable" onClick={() => toggleFolderFilter(f.id)}>
+                                                        {f.title}
+                                                    </span>
+                                                ))}
+                                                {!isExpanded && task.folders.length > 2 && (
+                                                    <span className="folder-badge">+{task.folders.length - 2}</span>
+                                                )}
+                                            </div>
+
+                                            {isExpanded && (
+                                                <div className="task-details">
+                                                    <p><strong>Description:</strong> {task.description || "Aucune description"}</p>
+                                                    <p><strong>Créée le:</strong> {task.date_creation}</p>
+                                                    <button className="dl-btn" onClick={() => startEditingTask(task)}>Editer</button>
+                                                </div>
+                                            )}
+
+                                            <button className="expand-btn" onClick={() => toggleTaskExpand(task.id)}>
+                                                {isExpanded ? '▲ Moins' : '▼ Plus'}
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <div className="task-edit">
                                             <input 
-                                                value={editFolderName}
-                                                onChange={(e) => setEditFolderName(e.target.value)}
-                                                className="folder-input"
-                                                style={{ width: '100%', boxSizing: 'border-box' }}
-                                                autoFocus
+                                                value={taskFormData.title || ''} 
+                                                onChange={e => setTaskFormData({...taskFormData, title: e.target.value})} 
+                                                className="dl-input"
+                                                placeholder="Titre"
                                             />
-                                            <div style={{ display: 'flex', gap: '5px' }}>
-                                                <button onClick={saveEditingFolder} className="btn-folder-action" style={{ backgroundColor: '#4CAF50', flex: 1 }}>OK</button>
-                                                <button onClick={() => setEditingFolderId(null)} className="btn-folder-action" style={{ backgroundColor: '#F44336', flex: 1 }}>X</button>
+                                            <textarea 
+                                                value={taskFormData.description || ''} 
+                                                onChange={e => setTaskFormData({...taskFormData, description: e.target.value})} 
+                                                className="dl-input"
+                                                placeholder="Description"
+                                                rows={3}
+                                            />
+                                            <input 
+                                                type="date"
+                                                value={taskFormData.date_echeance || ''} 
+                                                onChange={e => setTaskFormData({...taskFormData, date_echeance: e.target.value})} 
+                                                className="dl-input"
+                                            />
+                                            <div style={{marginTop: '10px', display: 'flex', gap: '10px'}}>
+                                                <button onClick={saveEditedTask} className="dl-btn style-success">Sauvegarder</button>
+                                                <button onClick={stopEditingTask} className="dl-btn style-danger">Annuler</button>
                                             </div>
                                         </div>
-                                    ) : (
-                                        <h3 className="folder-name">{folder.name}</h3>
                                     )}
-                                    <div className="folder-actions">
-                                        <button onClick={() => startEditingFolder(folder)} className="btn-folder-action">✏️ Modifier</button>
-                                        <button onClick={() => deleteFolder(folder.id)} className="btn-folder-action btn-folder-delete">🗑️ Supprimer</button>
-                                    </div>
+
                                 </div>
-                            ))
-                        )}
+                            );
+                        })}
+                        {processedTasks.length === 0 && <p style={{gridColumn: '1/-1', textAlign: 'center'}}>Aucune tâche ne correspond aux filtres.</p>}
                     </div>
                 </div>
             )}
+
+            {viewMode === 'dossiers' && (
+                <div className="dossiers-view">
+                    <div style={{marginBottom: 20}}>
+                        <input value={newFolderName} onChange={e => setNewFolderName(e.target.value)} placeholder="Nouveau dossier..." className="dl-input" style={{width: 200, marginRight: 10}} />
+                        <button onClick={addFolder} className="dl-btn">Créer</button>
+                    </div>
+
+                    <div className="folders-grid">
+                        {folders.map(f => (
+                            <div key={f.id} className="folder-card-lg">
+                                {editingFolderId === f.id ? (
+                                    <>
+                                        <input value={editFolderName} onChange={e=>setEditFolderName(e.target.value)} className="dl-input" style={{width: '100%', marginBottom: 10}} />
+                                        <div style={{display:'flex', gap: 10}}>
+                                            <button className="dl-btn style-success" onClick={() => {
+                                                setFolders(folders.map(fd => fd.id === f.id ? {...fd, title: editFolderName} : fd));
+                                                setEditingFolderId(null);
+                                            }}>OK</button>
+                                            <button className="dl-btn style-danger" onClick={() => setEditingFolderId(null)}>Annuler</button>
+                                        </div>
+                                    </>
+                                ) : (
+                                    <>
+                                        <h3>{f.title}</h3>
+                                        <div style={{marginTop: 15, display: 'flex', gap: 10, justifyContent: 'center'}}>
+                                            <button className="dl-btn" onClick={() => { setEditingFolderId(f.id); setEditFolderName(f.title); }}>Modif</button>
+                                            <button className="dl-btn style-danger" onClick={() => deleteFolder(f.id)}>Suppr</button>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {isCreatingTask && (
+                <div className="modal-overlay">
+                    <div className="modal-content">
+                        <h2>Nouvelle Tâche</h2>
+                        <input value={taskFormData.title || ''} onChange={e=>setTaskFormData({...taskFormData, title: e.target.value})} className="dl-input" placeholder="Titre" style={{width: '100%', boxSizing: 'border-box', marginBottom: 10}} />
+                        <textarea value={taskFormData.description || ''} onChange={e=>setTaskFormData({...taskFormData, description: e.target.value})} className="dl-input" placeholder="Description" rows={3} style={{width: '100%', boxSizing: 'border-box', marginBottom: 10}} />
+                        <label>Date échéance: </label>
+                        <input type="date" value={taskFormData.date_echeance || ''} onChange={e=>setTaskFormData({...taskFormData, date_echeance: e.target.value})} className="dl-input" style={{marginBottom: 10}} />
+                        
+                        <div style={{marginBottom: 10}}>
+                            <label>Dossiers : </label>
+                            <div style={{display:'flex', flexWrap:'wrap', gap: 5, marginTop: 5}}>
+                                {folders.map(f => {
+                                    const isSelected = (taskFormData.folders || []).some(tf => tf.id === f.id);
+                                    return (
+                                        <span key={f.id} className={`folder-badge selectable ${isSelected?'selected':''}`} 
+                                            onClick={() => {
+                                                const currentFolders = taskFormData.folders || [];
+                                                if (isSelected) setTaskFormData({...taskFormData, folders: currentFolders.filter(tf => tf.id !== f.id)});
+                                                else setTaskFormData({...taskFormData, folders: [...currentFolders, f]});
+                                            }}>
+                                            {f.title}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </div>
+
+                        <div style={{display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 20}}>
+                            <button className="dl-btn style-danger" onClick={() => setIsCreatingTask(false)}>Annuler</button>
+                            <button className="dl-btn style-success" onClick={createNewTask}>Créer</button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            <footer className="dl-footer">
+                <button className="fab-button" onClick={() => setIsCreatingTask(true)}>+</button>
+            </footer>
         </div>
     );
 }

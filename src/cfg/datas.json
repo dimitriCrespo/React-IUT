@@ -1,12 +1,12 @@
 {
-  "tasks": [
+  "taches": [
     {
       "id": 101,
       "title": "1. Fonctionnalités",
       "description": "",
       "date_creation": "2026-01-01",
       "date_echeance": "2026-03-01",
-      "etat": "Reussi",
+      "etat": "Réussi",
       "equipiers": [
         {
           "name": "Paul"
@@ -19,8 +19,8 @@
       "description": "",
       "date_creation": "2026-01-02",
       "date_echeance": "2026-04-01",
-      "etat": "Abandoné",
-      "contacts": []
+      "etat": "Abandonné",
+      "equipiers": []
     },
     {
       "id": 103,
@@ -29,7 +29,7 @@
       "date_creation": "2026-01-01",
       "date_echeance": "2026-03-17",
       "etat": "En attente",
-      "contacts": []
+      "equipiers": []
     },
     {
       "id": 104,
@@ -38,7 +38,7 @@
       "date_creation": "2026-01-01",
       "date_echeance": "2026-03-18",
       "etat": "Nouveau",
-      "contacts": []
+      "equipiers": []
     },
     {
       "id": 105,
@@ -63,7 +63,7 @@
       "date_creation": "2026-01-06",
       "date_echeance": "2026-03-27",
       "etat": "Nouveau",
-      "contacts": [
+      "equipiers": [
         {
           "name": "MyStore"
         },
@@ -79,7 +79,7 @@
       "date_creation": "2026-03-10",
       "date_echeance": "2026-05-01",
       "etat": "Nouveau",
-      "contacts": []
+      "equipiers": []
     },
     {
       "id": 109,
@@ -88,10 +88,10 @@
       "date_creation": "2026-03-01",
       "date_echeance": "2026-05-01",
       "etat": "Nouveau",
-      "contacts": []
+      "equipiers": []
     }
   ],
-  "categories": [
+  "dossiers": [
     {
       "id": 201,
       "title": "Marketing",
@@ -126,39 +126,39 @@
   "relations": [
     {
       "tache": 102,
-      "categorie": 201
+      "dossier": 201
     },
     {
       "tache": 108,
-      "categorie": 201
+      "dossier": 201
     },
     {
       "tache": 109,
-      "categorie": 203
+      "dossier": 203
     },
     {
       "tache": 105,
-      "categorie": 202
+      "dossier": 202
     },
     {
       "tache": 106,
-      "categorie": 202
+      "dossier": 202
     },
     {
       "tache": 101,
-      "categorie": 204
+      "dossier": 204
     },
     {
       "tache": 102,
-      "categorie": 204
+      "dossier": 204
     },
     {
       "tache": 102,
-      "categorie": 202
+      "dossier": 202
     },
     {
       "tache": 102,
-      "categorie": 203
+      "dossier": 203
     }
   ]
 }
